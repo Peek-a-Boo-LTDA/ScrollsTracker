@@ -15,12 +15,124 @@
 
 @layer components {
   .app-header {
-    background: #101010;
-    border-bottom: 1px solid #333;
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    width: min(calc(100% - 3rem), 92.5rem);
+    margin: 1.125rem auto 0;
+    background: linear-gradient(180deg, #f5f6fb, #e8eaf6);
+    border: 1px solid #d9deec;
+    border-radius: 0.875rem;
+    box-shadow: 0 3px 12px rgb(0 0 0 / 16%);
+    color: #111;
+  }
+
+  .page-width.navbar-conteudo {
+    min-height: 3.875rem;
+    padding-inline: 8.25rem;
+  }
+
+  .navbar-nuvem {
+    position: absolute;
+    bottom: -1rem;
+    width: 7.75rem;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .navbar-nuvem-esquerda { left: -0.65rem; }
+  .navbar-nuvem-direita { right: -0.65rem; }
+
+  .navbar-marca {
+    color: #111;
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+
+  .navbar-principal .nav-item {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    color: #171717;
+    font-weight: 650;
+  }
+
+  .navbar-principal .nav-item:hover:not([aria-current="page"]) {
+    background: #e5e5e5;
+    color: #171717;
+  }
+
+  .navbar-principal .nav-item[aria-current="page"] {
+    background: #171717;
+    color: #fff;
+  }
+
+  .navbar-principal .nav-item[aria-current="page"]:hover {
+    background: #333;
+    color: #fff;
+  }
+
+  .navbar-conta {
+    border-left: 1px solid #bdbdbd;
+    padding-left: 1rem;
+  }
+
+  .navbar-avatar {
+    border-color: #a3a3a3;
+    background: #fff;
+    color: #171717;
+  }
+
+  .navbar-avatar:hover {
+    background: #e5e5e5;
+  }
+
+  .navbar-marca:focus-visible, .navbar-principal .nav-item:focus-visible,
+  .navbar-avatar:focus-visible {
+    outline: 2px solid #171717;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 1050px) {
+    .page-width.navbar-conteudo { padding-inline: 5.5rem; }
+    .navbar-nuvem { width: 5rem; }
+  }
+
+  @media (max-width: 767px) {
+    .app-header { width: calc(100% - 1.5rem); margin-top: 0.75rem; }
+    .page-width.navbar-conteudo { padding-inline: 1rem; }
+    .navbar-nuvem { display: none; }
+    .navbar-conta { border-left: 0; padding-left: 0; }
+    .navbar-principal .nav-item { padding-inline: 0.75rem; }
   }
 
   .app-main {
     min-height: calc(100vh - 4rem);
+  }
+
+  .pagina-editar-obra {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .pagina-editar-obra-fundo {
+    position: fixed;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 50vh;
+    height: 50dvh;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+
+  .pagina-editar-obra-fundo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: blur(18px) brightness(0.38);
+    transform: scale(1.08);
   }
 
   .page-width {

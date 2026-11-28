@@ -37,7 +37,7 @@ function MangaItem({ obra, onMarcar, onSeguir, disabled, mostrarPendentes }) {
   return (
     <article className="surface manga-card flex min-w-0 flex-col gap-3 p-4">
       <Link to={`/atualizar-obra/${id}`} className="manga-link flex flex-1 gap-4 rounded-xl">
-        <div className="w-24 shrink-0 sm:w-28">
+        <div className="w-36 shrink-0 sm:w-40">
           {imagem && <img src={imagem} alt={`Capa de ${titulo}`} loading="lazy" decoding="async"
             className="aspect-[2/3] w-full rounded-lg bg-neutral-800 object-cover" />}
         </div>

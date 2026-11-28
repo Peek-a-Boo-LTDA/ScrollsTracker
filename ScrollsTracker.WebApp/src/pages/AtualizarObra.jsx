@@ -100,7 +100,12 @@ function AtualizarObra() {
     return <div className="text-red-500">Erro ao carregar os dados.</div>;
 
   return (
-    <div className="flex min-h-screen flex-col items-center px-2 py-8">
+    <div className="pagina-editar-obra flex min-h-screen flex-col items-center px-2 py-8">
+      {obraData?.imagem && (
+        <div className="pagina-editar-obra-fundo" aria-hidden="true">
+          <img src={obraData.imagem} alt="" />
+        </div>
+      )}
       <h1 className="page-title mb-2">
         {podeGerenciarObras ? "Editar obra" : "Minha leitura"}
       </h1>

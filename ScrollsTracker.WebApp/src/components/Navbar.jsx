@@ -5,6 +5,8 @@ import { chaveSessao } from "../useSessao";
 import { Link, NavLink } from "react-router-dom";
 
 import logo from "../assets/logo.png";
+import nuvemEsquerda from "../assets/cloud-left.svg";
+import nuvemDireita from "../assets/cloud-right.svg";
 import Selo from "./Selo";
 
 function Navbar({ sessao }) {
@@ -38,12 +40,14 @@ function Navbar({ sessao }) {
   });
   return (
     <header className="app-header">
-      <div className="page-width flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
-        <Link to="/" className="flex items-center gap-3 font-semibold tracking-tight text-neutral-100">
+      <img src={nuvemEsquerda} alt="" aria-hidden="true" className="navbar-nuvem navbar-nuvem-esquerda" />
+      <img src={nuvemDireita} alt="" aria-hidden="true" className="navbar-nuvem navbar-nuvem-direita" />
+      <div className="page-width navbar-conteudo flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+        <Link to="/" className="navbar-marca flex items-center gap-3 font-semibold tracking-tight">
           <img src={logo} alt="" className="size-9 rounded-lg bg-neutral-200 object-contain p-0.5" />
           <span>ScrollsTracker</span>
         </Link>
-        <nav aria-label="Navegação principal" className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
+        <nav aria-label="Navegação principal" className="navbar-principal order-last w-full sm:order-none sm:ml-auto sm:w-auto">
           <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
             <li><NavLink end to="/" className="nav-item">Lançamentos</NavLink></li>
             <li><NavLink to="/biblioteca" className="nav-item">Biblioteca</NavLink></li>
@@ -54,7 +58,7 @@ function Navbar({ sessao }) {
         </nav>
         <details
           ref={menuConta}
-          className="relative ml-auto sm:ml-0"
+          className="navbar-conta relative ml-auto sm:ml-0"
           onKeyDown={(evento) => {
             if (evento.key !== "Escape" || !evento.currentTarget.open) return;
             const menu = evento.currentTarget;
@@ -69,7 +73,7 @@ function Navbar({ sessao }) {
         >
           <summary
             aria-label="Menu da conta"
-            className="grid size-10 cursor-pointer list-none place-items-center rounded-full border border-neutral-500 bg-neutral-200 text-sm font-bold text-neutral-950 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white [&::-webkit-details-marker]:hidden"
+            className="navbar-avatar grid size-10 cursor-pointer list-none place-items-center rounded-full border text-sm font-bold [&::-webkit-details-marker]:hidden"
           >
             <span aria-hidden="true">{iniciais}</span>
           </summary>
