@@ -35,9 +35,12 @@ public class ContaController(
             return BadRequest(new
             {
                 mensagem = string.Join(" ", resultado.Errors.Select(erro =>
-                    erro.Code is "DuplicateUserName" or "DuplicateEmail"
-                        ? "Esse e-mail já está cadastrado."
-                        : erro.Description).Distinct())
+                    erro.Code switch
+                    {
+                        "DuplicateUserName" or "DuplicateEmail" => "Esse e-mail já está cadastrado.",
+                        "PasswordTooShort" => $"Use uma senha com pelo menos {usuarios.Options.Password.RequiredLength} caracteres.",
+                        _ => erro.Description
+                    }).Distinct())
             });
         }
 
@@ -68,11 +71,13 @@ public class ContaController(
     {
         var podeCadastrar = await autorizacao.AuthorizeAsync(User, ContaConfig.PodeCadastrarObras);
         var podeGerenciar = await autorizacao.AuthorizeAsync(User, ContaConfig.PodeGerenciarObras);
+        var podeGerenciarContas = await autorizacao.AuthorizeAsync(User, ContaConfig.PodeGerenciarContas);
         return Ok(new
         {
             email = User.Identity!.Name,
             podeCadastrarObras = podeCadastrar.Succeeded,
-            podeGerenciarObras = podeGerenciar.Succeeded
+            podeGerenciarObras = podeGerenciar.Succeeded,
+            podeGerenciarContas = podeGerenciarContas.Succeeded
         });
     }
 

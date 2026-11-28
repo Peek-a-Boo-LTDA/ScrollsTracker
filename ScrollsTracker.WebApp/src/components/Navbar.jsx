@@ -5,6 +5,7 @@ import { chaveSessao } from "../useSessao";
 import { Link, NavLink } from "react-router-dom";
 
 import logo from "../assets/logo.png";
+import Selo from "./Selo";
 
 function Navbar({ sessao }) {
   const menuConta = useRef(null);
@@ -46,7 +47,9 @@ function Navbar({ sessao }) {
           <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
             <li><NavLink end to="/" className="nav-item">Lançamentos</NavLink></li>
             <li><NavLink to="/biblioteca" className="nav-item">Biblioteca</NavLink></li>
-            <li><NavLink to="/importar" className="nav-item">Importar</NavLink></li>
+            <li><NavLink to="/importar" className="nav-item">
+              {sessao.podeGerenciarObras ? "Importar e exportar" : "Exportar"}
+            </NavLink></li>
           </ul>
         </nav>
         <details
@@ -73,10 +76,18 @@ function Navbar({ sessao }) {
           <div className="surface absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] p-3">
             <div className="border-b border-neutral-700 px-2 pb-3">
               <p className="break-all text-sm font-semibold text-neutral-100">{sessao.email}</p>
-              <p className="mt-1 text-xs text-neutral-300">
-                {sessao.podeGerenciarObras ? "Administrador" : "Conta comum"}
-              </p>
+              <div className="mt-2">
+                <Selo cor={sessao.podeGerenciarObras ? "violeta" : "azul"}>
+                  {sessao.podeGerenciarObras ? "Administrador" : "Conta comum"}
+                </Selo>
+              </div>
             </div>
+            {sessao.podeGerenciarContas && (
+              <NavLink to="/administracao/contas" className="nav-item mt-2 w-full"
+                onClick={() => { menuConta.current.open = false; }}>
+                Painel administrativo
+              </NavLink>
+            )}
             {sessao.podeGerenciarObras && (
               <NavLink to="/diagnostico-fontes" className="nav-item mt-2 w-full"
                 onClick={() => { menuConta.current.open = false; }}>

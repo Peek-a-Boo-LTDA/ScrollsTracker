@@ -7,6 +7,7 @@ import AtualizarObra from "./pages/AtualizarObra";
 import Conta from "./pages/Conta";
 import ImportarObra from "./pages/ImportarObras";
 import DiagnosticoFontes from "./pages/DiagnosticoFontes";
+import AdministracaoContas from "./pages/AdministracaoContas";
 
 const router = createBrowserRouter([
   { path: "/login", element: <Conta key="login" /> },
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
         element: <ImportarObra />,
       },
       { path: "/diagnostico-fontes", element: <DiagnosticoFontes /> },
+      { path: "/administracao/contas", element: <AdministracaoContas /> },
     ],
   },
 ]);

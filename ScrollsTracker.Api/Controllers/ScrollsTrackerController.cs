@@ -16,6 +16,7 @@ using ScrollsTracker.Domain.Enum;
 using ScrollsTracker.Domain.Utils;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.Json;
 
 namespace ScrollsTracker.Api.Controllers
 {
@@ -31,6 +32,7 @@ namespace ScrollsTracker.Api.Controllers
 		private readonly AppDbContext _db;
 		private readonly LeituraService _leituras;
 
+		private static readonly JsonSerializerOptions OpcoesExportacao = new() { WriteIndented = true };
 		private string UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
 		public ScrollsTrackerController(IObraFacade obraFacade, IMediator mediator, IMapper mapper, AppDbContext db, LeituraService leituras)
@@ -266,29 +268,27 @@ namespace ScrollsTracker.Api.Controllers
 		}
 
 		[HttpGet("exportar-obras")]
-		public async Task<IActionResult> DownloadJsonFileAsync()
+		public async Task<IActionResult> DownloadJsonFileAsync(CancellationToken cancellationToken)
 		{
 			var obras = await _obraFacade.ObterTodasObrasAsync();
-			var obrasComLeitura = await _leituras.ComLeituraAsync(obras, UsuarioId);
-			string jsonContent = System.Text.Json.JsonSerializer.Serialize(obrasComLeitura);
-
-			byte[] fileBytes = System.Text.Encoding.UTF8.GetBytes(jsonContent);
-
-			string fileName = "obras.json";
-
-			return File(fileBytes, "application/json", fileName);
+			var obrasComLeitura = await _leituras.ComLeituraAsync(obras, UsuarioId, cancellationToken);
+			return File(JsonSerializer.SerializeToUtf8Bytes(obrasComLeitura, OpcoesExportacao), "application/json", "obras.json");
 		}
 
-		[Authorize(Policy = ContaConfig.PodeCadastrarObras)]
+		[Authorize(Policy = ContaConfig.PodeGerenciarObras)]
 		[HttpPost("importar-obras")]
-		public async Task<IActionResult> ImportJsonFileAsync([FromBody] List<ObraRequest> obraRequest)
+		public async Task<IActionResult> ImportJsonFileAsync([FromBody] List<ObraRequest?> obraRequest,
+			CancellationToken cancellationToken)
 		{
-			var entradas = obraRequest.DistinctBy(obra => obra.Titulo!.Trim()).ToList();
-			await using var transacao = await _db.Database.BeginTransactionAsync();
+			if (obraRequest.Any(entrada => string.IsNullOrWhiteSpace(entrada?.Titulo)))
+				return BadRequest(new { mensagem = "Cada obra importada precisa ter um título." });
+
+			var entradas = obraRequest.OfType<ObraRequest>().DistinctBy(obra => obra.Titulo!.Trim()).ToList();
+			await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
 			foreach (var entrada in entradas)
 			{
 				var titulo = entrada.Titulo!.Trim();
-				var obra = await _db.Obras.SingleOrDefaultAsync(item => item.Titulo == titulo);
+				var obra = await _db.Obras.SingleOrDefaultAsync(item => item.Titulo == titulo, cancellationToken);
 				if (obra == null)
 				{
 					obra = _mapper.Map<Obra>(entrada);
@@ -296,15 +296,15 @@ namespace ScrollsTracker.Api.Controllers
 					AplicarOrigemDoCapitulo(obra, entrada);
 					AplicarFontesDosCampos(obra, entrada);
 					_db.Obras.Add(obra);
-					await _db.SaveChangesAsync();
+					await _db.SaveChangesAsync(cancellationToken);
 				}
 
 				if (entrada.UltimoCapituloLido != null || entrada.StatusLeitura != null)
 					await _leituras.AtualizarAsync(obra.Id, UsuarioId, entrada);
 			}
 
-			await _db.SaveChangesAsync();
-			await transacao.CommitAsync();
+			await _db.SaveChangesAsync(cancellationToken);
+			await transacao.CommitAsync(cancellationToken);
 			return Ok(entradas.Count);
 		}
 

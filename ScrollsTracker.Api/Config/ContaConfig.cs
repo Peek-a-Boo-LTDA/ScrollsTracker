@@ -11,6 +11,7 @@ public static class ContaConfig
     public const string Administrador = "Administrador";
     public const string PodeCadastrarObras = "PodeCadastrarObras";
     public const string PodeGerenciarObras = "PodeGerenciarObras";
+    public const string PodeGerenciarContas = "PodeGerenciarContas";
     public const string LimiteAcesso = "AcessoConta";
 
     public static void AddContas(this IServiceCollection services, IWebHostEnvironment ambiente)
@@ -19,13 +20,29 @@ public static class ContaConfig
         services.AddIdentity<IdentityUser, IdentityRole>(options =>
         {
             options.User.RequireUniqueEmail = true;
-            options.Password.RequiredLength = 8;
+            options.Password.RequiredLength = 6;
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
         }).AddEntityFrameworkStores<AppDbContext>();
 
         services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = segurancaCookie;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                var sessao = context.HttpContext.RequestServices.GetRequiredService<SignInManager<IdentityUser>>();
+                if (await sessao.ValidateSecurityStampAsync(context.Principal) == null)
+                {
+                    context.RejectPrincipal();
+                    await sessao.SignOutAsync();
+                    return;
+                }
+
+                await SecurityStampValidator.ValidatePrincipalAsync(context);
+            };
             options.Events.OnRedirectToLogin = context =>
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -42,6 +59,7 @@ public static class ContaConfig
         {
             options.AddPolicy(PodeCadastrarObras, policy => policy.RequireAuthenticatedUser());
             options.AddPolicy(PodeGerenciarObras, policy => policy.RequireRole(Administrador));
+            options.AddPolicy(PodeGerenciarContas, policy => policy.RequireRole(Administrador));
         });
         services.AddAntiforgery(options =>
         {
@@ -70,6 +88,14 @@ public static class ContaConfig
         await using var transacao = await db.Database.BeginTransactionAsync();
 
         var administrador = await usuarios.FindByEmailAsync(email);
+        var papel = await papeis.FindByNameAsync(Administrador);
+        if ((administrador == null || !await usuarios.IsInRoleAsync(administrador, Administrador))
+            && papel != null && await db.UserRoles.AnyAsync(vinculo => vinculo.RoleId == papel.Id))
+        {
+            // O cadastro inicial não desfaz mudanças feitas no painel.
+            return;
+        }
+
         if (administrador == null)
         {
             var senha = configuracao["Administrador:Senha"];
@@ -78,7 +104,7 @@ public static class ContaConfig
 
             administrador = new IdentityUser { UserName = email, Email = email };
             Verificar(await usuarios.CreateAsync(administrador, senha));
-            if (!await papeis.RoleExistsAsync(Administrador))
+            if (papel == null)
                 Verificar(await papeis.CreateAsync(new IdentityRole(Administrador)));
             Verificar(await usuarios.AddToRoleAsync(administrador, Administrador));
         }

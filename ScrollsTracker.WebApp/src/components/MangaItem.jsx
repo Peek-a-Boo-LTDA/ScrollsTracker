@@ -1,16 +1,22 @@
 import { Link } from "react-router-dom";
+import Selo from "./Selo";
 
-function StatusBadge({ text }) {
-  const destaque = text === "Lendo" || text === "Completo";
-  return (
-    <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${
-      destaque
-        ? "border-neutral-200 bg-neutral-200 text-neutral-950"
-        : "border-neutral-600 bg-neutral-900 text-neutral-200"
-    }`}>
-      {text}
-    </span>
-  );
+const coresLeitura = {
+  Lendo: "branco",
+  Completo: "verde",
+  Pausado: "ambar",
+  "Planejo Ler": "violeta",
+  Abandonado: "vermelho",
+};
+
+function corDaPublicacao(status) {
+  const texto = status.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/\b(cancel\w*|discontinued)\b/.test(texto)) return "rosa";
+  if (/\b(hiatus|hiato|pausad\w*|suspens\w*)\b/.test(texto)) return "laranja";
+  if (/\b(ongoing|publishing|current|em andamento)\b/.test(texto)) return "azul";
+  if (/\b(complet\w*|concluid\w*|finalizad\w*|finished)\b/.test(texto)) return "turquesa";
+  if (/\b(upcoming|unreleased|previst\w*|em breve)\b/.test(texto)) return "violeta";
+  return "neutro";
 }
 
 function numeroCapitulo(valor) {
@@ -35,15 +41,17 @@ function MangaItem({ obra, onMarcar, onSeguir, disabled, mostrarPendentes }) {
           {imagem && <img src={imagem} alt={`Capa de ${titulo}`} loading="lazy" decoding="async"
             className="aspect-[2/3] w-full rounded-lg bg-neutral-800 object-cover" />}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-between wrap-anywhere">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 wrap-anywhere">
           <div>
-            <h2 className="mb-2 line-clamp-2 text-lg font-semibold text-neutral-100">{titulo}</h2>
-            <div className="mb-3 flex flex-wrap gap-2">
-              {status && <StatusBadge text={status} />}
-              {statusLeitura && <StatusBadge text={statusLeitura} />}
-            </div>
+            <h2 className="line-clamp-2 text-lg font-semibold text-neutral-100">{titulo}</h2>
+            {(status || statusLeitura) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {status && <Selo cor={corDaPublicacao(status)}>{status}</Selo>}
+                {statusLeitura && <Selo cor={coresLeitura[statusLeitura]}>{statusLeitura}</Selo>}
+              </div>
+            )}
           </div>
-          <p className="mb-3 line-clamp-3 text-sm leading-relaxed text-neutral-300">{descricao}</p>
+          {descricao && <p className="line-clamp-3 text-sm leading-relaxed text-neutral-300">{descricao}</p>}
           <div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-700">
               <div className="h-full rounded-full bg-neutral-200" style={{ width: `${percentual}%` }} />

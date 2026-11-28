@@ -47,9 +47,10 @@ function Conta({ cadastro = false }) {
         <label className="grid gap-2">
           Senha
           <input name="senha" type="password" autoComplete={cadastro ? "new-password" : "current-password"}
-            required minLength={cadastro ? 8 : undefined} maxLength={128} className="field w-full" />
+            required minLength={cadastro ? 6 : undefined} maxLength={128} className="field w-full"
+            aria-describedby={cadastro ? "regra-senha" : undefined} />
         </label>
-        {cadastro && <p className="text-sm text-gray-300">Use ao menos 8 caracteres, com maiúscula, minúscula, número e símbolo.</p>}
+        {cadastro && <p id="regra-senha" className="text-sm text-gray-300">Use pelo menos 6 caracteres.</p>}
         {acesso.isError && <p role="alert" className="text-red-300">{acesso.error.message}</p>}
         <button type="submit" disabled={acesso.isPending} className="button button-primary">
           {cadastro ? "Cadastrar" : "Entrar"}

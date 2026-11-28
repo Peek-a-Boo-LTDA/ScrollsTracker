@@ -1,139 +1,108 @@
-import { useState } from "react";
-
+import { useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../api";
 
+async function baixarObras() {
+  const resposta = await apiFetch("/api/ScrollsTracker/exportar-obras");
+  if (!resposta.ok) throw new Error("Não foi possível exportar as obras. Tente novamente.");
+
+  const url = URL.createObjectURL(await resposta.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "obras.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importarObras(arquivo) {
+  let dados;
+  try {
+    dados = JSON.parse(await arquivo.text());
+  } catch {
+    throw new Error("Selecione um arquivo JSON válido.");
+  }
+  if (!Array.isArray(dados) || dados.length === 0) {
+    throw new Error("O arquivo precisa conter uma lista de obras.");
+  }
+
+  const resposta = await apiFetch("/api/ScrollsTracker/importar-obras", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dados),
+  });
+  if (resposta.status === 403) throw new Error("Somente administradores podem importar obras.");
+  if (!resposta.ok) {
+    const erro = await resposta.json().catch(() => null);
+    throw new Error(erro?.mensagem ?? "Não foi possível importar as obras. Confira o arquivo e tente novamente.");
+  }
+  return resposta.json();
+}
+
 function ImportarObra() {
-  const { podeCadastrarObras } = useOutletContext();
+  const { podeGerenciarObras } = useOutletContext();
   const queryClient = useQueryClient();
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [message, setMessage] = useState("");
-
-  const handleFileChange = (event) => {
-    const file = event.target.files[0];
-    if (file && file.type === "application/json") {
-      setSelectedFile(file);
-      setMessage(`Arquivo selecionado: ${file.name}`);
-    } else {
-      setSelectedFile(null);
-      setMessage("Por favor, selecione um arquivo JSON válido.");
-    }
-  };
-
-  const handleImport = async () => {
-    if (!selectedFile) {
-      setMessage("Nenhum arquivo selecionado para importação.");
-      return;
-    }
-
-    setMessage("Importando dados...");
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const jsonContent = e.target.result;
-        const data = JSON.parse(jsonContent);
-        console.log("Dados importados:", data);
-
-        const response = await apiFetch(
-          `/api/ScrollsTracker/importar-obras`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(data),
-          }
-        );
-
-        if (response.ok) {
-          setMessage("Dados importados com sucesso!");
-          await Promise.all(["obras", "lancamentos", "obra", "continuar-lendo"].map((chave) =>
-            queryClient.invalidateQueries({ queryKey: [chave] })
-          ));
-        } else {
-          setMessage("Erro ao importar os dados. Verifique o console.");
-
-        }
-      } catch (error) {
-        console.error("Erro ao processar o arquivo JSON:", error);
-        setMessage("Erro ao processar o arquivo. Verifique o formato do JSON.");
-      }
-    };
-
-    reader.readAsText(selectedFile);
-  };
-
-  const handleExport = async () => {
-    try {
-      // Busca os dados para exportar da API
-      const response = await apiFetch(
-        `/api/ScrollsTracker/exportar-obras`
-      );
-      if (!response.ok) throw new Error("Erro ao buscar dados");
-
-      const data = await response.json();
-
-      // Cria o arquivo JSON e força o download
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "dados-exportados.json";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      setMessage("Dados exportados com sucesso!");
-    } catch (error) {
-      console.error("Erro ao exportar os dados:", error);
-      setMessage("Erro ao exportar os dados.");
-    }
-  };
+  const campoArquivo = useRef(null);
+  const [arquivo, setArquivo] = useState(null);
+  const exportacao = useMutation({ mutationFn: baixarObras });
+  const importacao = useMutation({
+    mutationFn: importarObras,
+    onSuccess: async () => {
+      setArquivo(null);
+      if (campoArquivo.current) campoArquivo.current.value = "";
+      await Promise.all(["obras", "lancamentos", "obra", "continuar-lendo"].map((chave) =>
+        queryClient.invalidateQueries({ queryKey: [chave] })
+      ));
+    },
+  });
 
   return (
-    <div className="page-width page-content flex justify-center">
-      <div className="surface w-full max-w-xl p-6 sm:p-8">
-        <h3 className="text-2xl font-bold mb-4 border-b border-gray-700 pb-2">
-          Biblioteca em JSON
-        </h3>
+    <section className="page-width page-content">
+      <div className="mx-auto grid w-full max-w-xl gap-4">
+        <h1 className="page-title">{podeGerenciarObras ? "Importar e exportar obras" : "Exportar obras"}</h1>
 
-        {podeCadastrarObras && <div className="mb-4">
-          <input
-            type="file"
-            accept=".json"
-            onChange={handleFileChange}
-            className="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4
-                 file:rounded-lg file:border-0
-                 file:text-sm file:font-semibold
-                 file:bg-neutral-200 file:text-neutral-950
-                 hover:file:bg-neutral-300 cursor-pointer"
-          />
-        </div>}
-
-        <div className="flex flex-wrap gap-3">
-          {podeCadastrarObras && <button
-            onClick={handleImport}
-            disabled={!selectedFile}
-            className="button button-primary flex-1"
-          >
-            Importar
-          </button>}
-          <button
-            onClick={handleExport}
-            className="button button-secondary flex-1"
-          >
-            Exportar
+        <section className="surface grid gap-3 p-5 sm:p-6">
+          {podeGerenciarObras && <h2 className="text-lg font-semibold">Exportar obras</h2>}
+          <p className="text-sm text-neutral-300">Baixe a biblioteca em JSON, com o progresso de leitura da sua conta.</p>
+          <button type="button" className="button button-primary justify-self-start"
+            onClick={() => exportacao.mutate()} disabled={exportacao.isPending}>
+            {exportacao.isPending ? "Preparando arquivo..." : "Baixar obras.json"}
           </button>
-        </div>
+          {exportacao.isSuccess && <p role="status" className="text-sm text-neutral-300">Download iniciado.</p>}
+          {exportacao.isError && <p role="alert" className="text-sm text-red-300">{exportacao.error.message}</p>}
+        </section>
 
-        <p className="mt-4 text-sm text-gray-400">{message}</p>
+        {podeGerenciarObras && (
+          <form className="surface grid gap-3 p-5 sm:p-6" onSubmit={(evento) => {
+            evento.preventDefault();
+            if (arquivo && !importacao.isPending) importacao.mutate(arquivo);
+          }}>
+            <h2 className="text-lg font-semibold">Importar obras</h2>
+            <label className="grid gap-2 text-sm text-neutral-300">
+              Arquivo JSON
+              <input ref={campoArquivo} type="file" accept=".json,application/json" required
+                className="block w-full text-sm text-neutral-300 file:mr-3 file:cursor-pointer file:rounded-lg
+                  file:border-0 file:bg-neutral-200 file:px-3 file:py-2 file:font-semibold file:text-neutral-950"
+                disabled={importacao.isPending} onChange={(evento) => {
+                  setArquivo(evento.target.files[0] ?? null);
+                  importacao.reset();
+                }} />
+            </label>
+            <button type="submit" className="button button-secondary justify-self-start"
+              disabled={!arquivo || importacao.isPending}>
+              {importacao.isPending ? "Importando..." : "Importar obras"}
+            </button>
+            {importacao.isSuccess && (
+              <p role="status" className="text-sm text-neutral-300">{importacao.data === 1
+                ? "1 obra processada." : `${importacao.data} obras processadas.`}</p>
+            )}
+            {importacao.isError && <p role="alert" className="text-sm text-red-300">{importacao.error.message}</p>}
+          </form>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
 
